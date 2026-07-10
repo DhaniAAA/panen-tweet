@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "panen-tweet"
-version = "1.1.1"
-description = "Powerful Twitter/X scraping tool dengan Selenium"
+version = "1.1.2"
+description = "Powerful Twitter/X scraping tool with Selenium"
 readme = "README.md"
 requires-python = ">=3.7"
 license = "MIT"

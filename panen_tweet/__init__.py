@@ -2,13 +2,13 @@
 Scrape-X: Powerful Twitter/X Scraping Tool
 ===========================================
 
-Package untuk scraping Twitter/X menggunakan Selenium dengan fitur:
-- Scraping berdasarkan kata kunci
-- Filter berdasarkan tanggal dan bahasa
-- Support untuk tweet teratas atau terbaru
-- Export ke CSV
+Package for scraping Twitter/X using Selenium with features:
+- Scraping based on keyword
+- Filter by date and language
+- Support for top or latest tweets
+- Export to CSV
 
-Contoh penggunaan:
+Usage example:
     from panen_tweet import TwitterScraper
 
     scraper = TwitterScraper(auth_token="your_auth_token_here")
@@ -26,7 +26,7 @@ Contoh penggunaan:
         scraper.save_to_csv(df, "tweets.csv")
 """
 
-__version__ = '1.1.1'
+__version__ = '1.1.2'
 __author__ = 'Ramadhani'
 __all__ = ['TwitterScraper']
 

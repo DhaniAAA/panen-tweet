@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.2] - 2026-07-10
+
+### Changed
+
+- **Localization**: Translated all user-facing documentation, CLI prompts, and python code strings from Indonesian to English.
+
 ## [1.1.1] - 2026-06-15
 
 ### Changed

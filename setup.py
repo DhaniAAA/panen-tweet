@@ -1,19 +1,19 @@
 from setuptools import setup, find_packages
 
-# Baca requirements dari requirements.txt
+# Read requirements from requirements.txt
 with open('requirements.txt', 'r', encoding='utf-8') as f:
     requirements = [line.strip() for line in f if line.strip() and not line.startswith('#')]
 
-# Baca README untuk deskripsi panjang
+# Read README for long description
 with open('README.md', 'r', encoding='utf-8') as f:
     long_description = f.read()
 
 setup(
     name='panen-tweet',
-    version='1.1.1',
+    version='1.1.2',
     author='Ramadhani',
     author_email='rhamadhanigb19@gmail.com',
-    description='Powerful Twitter/X scraping tool dengan Selenium',
+    description='Powerful Twitter/X scraping tool with Selenium',
     long_description=long_description,
     long_description_content_type='text/markdown',
     url='https://github.com/Dhaniaaa/panen-tweet',
