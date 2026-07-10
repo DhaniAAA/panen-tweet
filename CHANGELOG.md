@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.3] - 2026-07-10
+
+### Fixed
+
+- **Chrome Install (Linux/Colab)**: Rewrote `install-chrome` command to run `apt-get update` first, use `--fix-missing` to handle 404 dependency errors, and automatically fall back to Chromium if Chrome installation fails.
+- **WebDriver Stability (Linux)**: Added extra Chrome flags (`--disable-setuid-sandbox`, `--single-process`, etc.) for more reliable headless operation on Linux/Colab/VPS environments.
+
 ## [1.1.2] - 2026-07-10
 
 ### Changed
