@@ -1,94 +1,94 @@
-# 🔒 KEAMANAN - PENTING DIBACA!
+# 🔒 SECURITY - MUST READ!
 
-## 🚨 Peringatan Utama: Auth Token Twitter/X
+## 🚨 Major Warning: Twitter/X Auth Token
 
-> **Auth token adalah kunci akses penuh ke akun Twitter/X kamu.**
-> Siapa pun yang memegang token ini bisa membaca, memposting, bahkan menghapus seisi akun kamu — **tanpa perlu password sekalipun.**
+> **The Auth token is the full access key to your Twitter/X account.**
+> Anyone who holds this token can read, post, and even delete your entire account — **without even needing a password.**
 
 ---
 
-## ❌ JANGAN LAKUKAN INI!
+## ❌ DO NOT DO THIS!
 
 ```python
-# ❌ SALAH - BERBAHAYA! Jangan pernah tulis token langsung di kode
-auth_token = "1a2b3c4d5e6f..."  # Token asli terekspos!
+# ❌ WRONG - DANGEROUS! Never write the token directly in code
+auth_token = "1a2b3c4d5e6f..."  # Real token exposed!
 ```
 
-Jika kamu menyimpan token langsung di file Python lalu commit ke Git, **siapa pun yang melihat repository tersebut bisa mengambil alih akun Twitter/X kamu.**
+If you store the token directly in a Python file and commit it to Git, **anyone who views the repository can take over your Twitter/X account.**
 
 ---
 
-## ✅ Cara Aman Menyimpan Auth Token
+## ✅ Safe Ways to Store the Auth Token
 
-### Opsi 1: File `.env` _(Paling Direkomendasikan)_
+### Option 1: `.env` File _(Most Recommended)_
 
-Cara ini paling mudah dan aman untuk pemula.
+This method is the easiest and safest for beginners.
 
-**Langkah 1** — Buat file `.env` di folder project:
+**Step 1** — Create a `.env` file in the project folder:
 
 ```
-TWITTER_AUTH_TOKEN=tokenmu_disini
+TWITTER_AUTH_TOKEN=your_token_here
 ```
 
-> File ini sudah otomatis masuk ke `.gitignore`, jadi **tidak akan ikut ter-upload ke GitHub**.
+> This file is automatically added to `.gitignore`, so it **will not be uploaded to GitHub**.
 
-**Langkah 2** — Install library `python-dotenv`:
+**Step 2** — Install the `python-dotenv` library:
 
 ```bash
 pip install python-dotenv
 ```
 
-**Langkah 3** — Muat token di kode Python kamu:
+**Step 3** — Load the token in your Python code:
 
 ```python
 from dotenv import load_dotenv
 import os
 
-load_dotenv()  # Membaca file .env
+load_dotenv()  # Reads the .env file
 auth_token = os.getenv('TWITTER_AUTH_TOKEN')
 ```
 
 ---
 
-### Opsi 2: Environment Variable (Langsung di Terminal)
+### Option 2: Environment Variable (Directly in Terminal)
 
-Token hanya berlaku selama sesi terminal tersebut aktif, **tidak tersimpan ke file apapun**.
+The token is only valid while the terminal session is active, **and is not saved to any file**.
 
 **Windows PowerShell:**
 
 ```powershell
-$env:TWITTER_AUTH_TOKEN = "tokenmu_disini"
+$env:TWITTER_AUTH_TOKEN = "your_token_here"
 python main.py
 ```
 
 **Windows Command Prompt:**
 
 ```cmd
-set TWITTER_AUTH_TOKEN=tokenmu_disini
+set TWITTER_AUTH_TOKEN=your_token_here
 python main.py
 ```
 
 **Linux / Mac / Google Colab:**
 
 ```bash
-export TWITTER_AUTH_TOKEN="tokenmu_disini"
+export TWITTER_AUTH_TOKEN="your_token_here"
 python main.py
 ```
 
 ---
 
-### Opsi 3: File `config.ini`
+### Option 3: `config.ini` File
 
-Cocok jika kamu ingin mengelola banyak konfigurasi sekaligus.
+Suitable if you want to manage multiple configurations at once.
 
-**Langkah 1** — Buat file `config.ini`:
+**Step 1** — Create a `config.ini` file:
 
 ```ini
 [twitter]
-auth_token = tokenmu_disini
+auth_token = your_token_here
 ```
 
-**Langkah 2** — Baca di kode Python:
+**Step 2** — Read it in Python code:
 
 ```python
 import configparser
@@ -98,6 +98,6 @@ config.read('config.ini')
 auth_token = config['twitter']['auth_token']
 ```
 
-> File `config.ini` juga sudah masuk ke `.gitignore`, jadi aman.
+> The `config.ini` file is also added to `.gitignore`, so it's safe.
 
 ---

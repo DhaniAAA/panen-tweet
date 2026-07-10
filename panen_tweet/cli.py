@@ -1,59 +1,59 @@
 """
-Command Line Interface untuk Scrape-X
+Command Line Interface for Scrape-X
 """
 import datetime
 from panen_tweet.core import TwitterScraper
 
 
 def get_user_input():
-    """Meminta input dari pengguna untuk parameter pencarian."""
-    keyword = input("1. Masukkan kata kunci/topik pencarian: ")
+    """Request user input for search parameters."""
+    keyword = input("1. Enter search keyword/topic: ")
 
     while True:
         try:
-            target_count = int(input("2. Berapa jumlah MAKSIMAL tweet yang ingin diambil PER SESI? "))
+            target_count = int(input("2. What is the MAXIMUM number of tweets to collect PER SESSION? "))
             if target_count > 0:
                 break
             else:
-                print("Jumlah harus lebih dari 0.")
+                print("The number must be greater than 0.")
         except ValueError:
-            print("Input tidak valid, masukkan angka.")
+            print("Invalid input, please enter a number.")
 
     while True:
-        start_date_str = input("3. Masukkan TANGGAL MULAI KESELURUHAN (YYYY-MM-DD): ")
+        start_date_str = input("3. Enter overall START DATE (YYYY-MM-DD): ")
         try:
             start_date_obj = datetime.datetime.strptime(start_date_str, '%Y-%m-%d')
             break
         except ValueError:
-            print("Format tanggal salah. Gunakan format YYYY-MM-DD.")
+            print("Invalid date format. Use YYYY-MM-DD format.")
 
     while True:
-        end_date_str = input("4. Masukkan TANGGAL SELESAI KESELURUHAN (YYYY-MM-DD): ")
+        end_date_str = input("4. Enter overall END DATE (YYYY-MM-DD): ")
         try:
             end_date_obj = datetime.datetime.strptime(end_date_str, '%Y-%m-%d')
             if end_date_obj >= start_date_obj:
                 break
             else:
-                print("Tanggal selesai harus sama atau setelah tanggal mulai.")
+                print("The end date must be on or after the start date.")
         except ValueError:
-            print("Format tanggal salah. Gunakan format YYYY-MM-DD.")
+            print("Invalid date format. Use YYYY-MM-DD format.")
 
     while True:
         try:
-            interval_days = int(input("5. Berapa hari interval per sesi scraping? (misal: 1 untuk per hari): "))
+            interval_days = int(input("5. How many interval days per scraping session? (e.g., 1 for per day): "))
             if interval_days > 0:
                 break
             else:
-                print("Interval harus lebih dari 0.")
+                print("Interval must be greater than 0.")
         except ValueError:
-            print("Input tidak valid, masukkan angka.")
+            print("Invalid input, please enter a number.")
 
-    lang = input("6. Masukkan kode bahasa (misal: 'id' atau 'en', kosongkan untuk semua bahasa): ").strip()
+    lang = input("6. Enter language code (e.g., 'id' or 'en', leave blank for all languages): ").strip()
     if not lang:
         lang = None
 
     while True:
-        choice = input("7. Pilih jenis tweet (1 untuk Top, 2 untuk Terbaru): ")
+        choice = input("7. Select tweet type (1 for Top, 2 for Latest): ")
         if choice == '1':
             search_type = 'top'
             break
@@ -61,23 +61,23 @@ def get_user_input():
             search_type = 'latest'
             break
         else:
-            print("Input tidak valid. Masukkan 1 atau 2.")
+            print("Invalid input. Enter 1 or 2.")
 
     return keyword, target_count, start_date_obj, end_date_obj, interval_days, lang, search_type
 
 
 def install_chrome_linux():
-    """Fungsi helper untuk install Chrome di Linux/Colab"""
+    """Helper function to install Chrome on Linux/Colab"""
     import subprocess
     import sys
     import platform
 
     if platform.system() != "Linux":
-        print("❌ Fitur ini hanya untuk sistem operasi Linux (termasuk Google Colab).")
-        print("Untuk Windows/Mac, silakan download Chrome dari website resmi.")
+        print("❌ This feature is only for Linux operating systems (including Google Colab).")
+        print("For Windows/Mac, please download Chrome from the official website.")
         return
 
-    print("🚀 Memulai instalasi Google Chrome...")
+    print("🚀 Starting Google Chrome installation...")
 
     commands = [
         "wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb",
@@ -86,31 +86,31 @@ def install_chrome_linux():
 
     try:
         if subprocess.call(["which", "google-chrome"], stdout=subprocess.DEVNULL) == 0:
-            print("✅ Google Chrome sudah terinstall!")
+            print("✅ Google Chrome is already installed!")
             return
 
         for cmd in commands:
             print(f"Exec: {cmd}")
             subprocess.run(cmd, shell=True, check=True)
 
-        print("\n✅ Google Chrome berhasil diinstall!")
-        print("Silakan jalankan ulang script/notebook Anda.")
+        print("\n✅ Google Chrome successfully installed!")
+        print("Please restart your script/notebook.")
 
     except subprocess.CalledProcessError as e:
-        print(f"\n❌ Gagal menginstall Chrome: {e}")
-        print("Cobalah jalankan perintah ini secara manual:")
+        print(f"\n❌ Failed to install Chrome: {e}")
+        print("Try running these commands manually:")
         print("!wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb")
         print("!dpkg -i google-chrome-stable_current_amd64.deb")
         print("!apt-get install -f -y")
     except Exception as e:
-        print(f"\n❌ Error tidak terduga: {e}")
+        print(f"\n❌ Unexpected error: {e}")
 
 
 def main():
-    """Fungsi utama untuk CLI"""
+    """Main function for the CLI"""
     import sys
 
-    # Cek arguments khusus
+    # Check special arguments
     if len(sys.argv) > 1 and sys.argv[1] == "install-chrome":
         install_chrome_linux()
         return
@@ -120,53 +120,53 @@ def main():
     print("="*60)
     print()
 
-    # Minta auth token
-    print("PENTING: Anda memerlukan cookie 'auth_token' dari akun Twitter/X Anda.")
-    print("Cara mendapatkan:")
-    print("1. Login ke x.com")
-    print("2. Buka Developer Tools (F12)")
-    print("3. Pergi ke tab Application/Storage > Cookies")
-    print("4. Salin nilai dari cookie 'auth_token'")
+    # Prompt for auth token
+    print("IMPORTANT: You need the 'auth_token' cookie from your Twitter/X account.")
+    print("How to get it:")
+    print("1. Login to x.com")
+    print("2. Open Developer Tools (F12)")
+    print("3. Go to the Application/Storage tab > Cookies")
+    print("4. Copy the value from the 'auth_token' cookie")
     print()
 
-    auth_token = input("Masukkan auth_token Anda: ").strip()
+    auth_token = input("Enter your auth_token: ").strip()
 
     if not auth_token or auth_token == "cookie kalian":
-        print("Error: auth_token tidak valid!")
+        print("Error: Invalid auth_token!")
         return
 
     print("\n" + "="*60)
-    print("       KONFIGURASI SCRAPING")
+    print("       SCRAPING CONFIGURATION")
     print("="*60 + "\n")
 
     (keyword, target_per_session, start_date, end_date,
      interval, lang, search_type) = get_user_input()
 
-    # Opsi Tambahan
-    print("\n--- Opsi Tambahan ---")
-    resume_input = input("Aktifkan Auto-Resume jika terputus? (y/n, default n): ").lower()
+    # Additional Options
+    print("\n--- Additional Options ---")
+    resume_input = input("Enable Auto-Resume if interrupted? (y/n, default n): ").lower()
     resume = resume_input == 'y'
 
-    media_input = input("Download media (gambar)? (y/n, default n): ").lower()
+    media_input = input("Download media (images)? (y/n, default n): ").lower()
     download_media = media_input == 'y'
 
     media_dir = "media"
     if download_media:
-        media_dir_input = input("Nama folder untuk media (default 'media'): ")
+        media_dir_input = input("Folder name for media (default 'media'): ")
         if media_dir_input.strip():
             media_dir = media_dir_input.strip()
 
-    # Generate filename lebih awal
+    # Generate filename early
     safe_keyword = "".join(c for c in keyword if c.isalnum())
     start_str = start_date.strftime('%Y%m%d')
     end_str = end_date.strftime('%Y%m%d')
     output_filename = f"tweets_{safe_keyword}_{search_type}_{start_str}-{end_str}.csv"
 
 
-    # Inisialisasi scraper
+    # Initialize scraper
     scraper = TwitterScraper(auth_token=auth_token, scroll_pause_time=5, headless=True)
 
-    # Jalankan scraping
+    # Run scraping
     df = scraper.scrape_with_date_range(
         keyword=keyword,
         target_per_session=target_per_session,
@@ -183,16 +183,16 @@ def main():
 
 
     if df is not None:
-        print("\n--- PROSES SELESAI ---")
-        print(f"Data telah tersimpan di: {output_filename}")
+        print("\n--- PROCESS FINISHED ---")
+        print(f"Data has been saved to: {output_filename}")
         if resume:
-            print("(Mode Resume: Data baru ditambahkan ke file tersebut)")
+            print("(Resume Mode: New data was appended to the file)")
 
-        print(f"Total tweet unik yang berhasil diambil: {len(df)}")
-        print("\nContoh data:")
+        print(f"Total unique tweets successfully collected: {len(df)}")
+        print("\nData sample:")
         print(df.head())
 
-    print("\nEksekusi skrip telah selesai. Program sekarang akan berhenti.")
+    print("\nScript execution has finished. The program will now exit.")
 
 
 if __name__ == "__main__":

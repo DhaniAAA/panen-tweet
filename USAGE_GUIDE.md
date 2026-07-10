@@ -1,8 +1,8 @@
 # 🚀 Quick Usage Guide - Panen Tweet
 
-## 🎯 Cara Cepat Menggunakan Panen Tweet
+## 🎯 How to Use Panen Tweet Quickly
 
-### Method 1: Menggunakan pip install (Recommended)
+### Method 1: Using pip install (Recommended)
 
 #### Step 1: Install Package
 
@@ -10,65 +10,65 @@
 pip install panen-tweet
 ```
 
-#### Step 2: Jalankan CLI
+#### Step 2: Run CLI
 
 ```bash
 panen-tweet
 ```
 
-#### Step 3: Ikuti Instruksi
+#### Step 3: Follow Instructions
 
-Program akan meminta Anda input:
+The program will ask you to input:
 
-1. **Auth token** (copy dari x.com cookies)
-2. **Kata kunci** (misal: "python programming")
-3. **Jumlah tweet** per sesi (misal: 100)
-4. **Tanggal mulai** (misal: 2024-01-01)
-5. **Tanggal selesai** (misal: 2024-01-07)
-6. **Interval hari** (misal: 1)
-7. **Bahasa** (misal: en atau id)
-8. **Jenis tweet** (1=Top, 2=Latest)
+1. **Auth token** (copied from x.com cookies)
+2. **Keyword** (e.g., "python programming")
+3. **Number of tweets** per session (e.g., 100)
+4. **Start date** (e.g., 2024-01-01)
+5. **End date** (e.g., 2024-01-07)
+6. **Interval days** (e.g., 1)
+7. **Language** (e.g., en or id)
+8. **Tweet type** (1=Top, 2=Latest)
 
-#### Step 4: Tunggu Proses Selesai
+#### Step 4: Wait for Process to Finish
 
-Program akan:
+The program will:
 
-- Otomatis scraping tweet
-- Simpan ke file CSV
-- Hapus duplikat
+- Automatically scrape tweets
+- Save them to a CSV file
+- Remove duplicates
 
-**Output:** File CSV di folder yang sama dengan format `tweets_[keyword]_[type]_[date].csv`
+**Output:** A CSV file in the same folder formatted as `tweets_[keyword]_[type]_[date].csv`
 
 ---
 
-### Method 2: Menggunakan Script main.py
+### Method 2: Using main.py Script
 
-Jika Anda belum install package atau ingin development:
+If you haven't installed the package or want to do development:
 
 ```bash
 # Install dependencies
 pip install pandas selenium webdriver-manager
 
-# Jalankan script
+# Run script
 python main.py
 ```
 
-Lalu ikuti instruksi yang sama seperti Method 1.
+Then follow the same instructions as Method 1.
 
 ---
 
-### Method 3: Import sebagai Library
+### Method 3: Import as a Library
 
-Untuk integrasi ke code Python Anda:
+To integrate into your Python code:
 
 ```python
 from panen_tweet import TwitterScraper
 import datetime
 
-# Setup (ganti dengan token Anda)
+# Setup (replace with your token)
 scraper = TwitterScraper(
     auth_token="your_auth_token_here",
-    headless=True  # False untuk lihat browser
+    headless=True  # False to see the browser
 )
 
 # Scraping
@@ -82,27 +82,27 @@ df = scraper.scrape_with_date_range(
     search_type='latest'
 )
 
-# Simpan
+# Save
 if df is not None:
-    scraper.save_to_csv(df, "hasil.csv")
+    scraper.save_to_csv(df, "result.csv")
 ```
 
 ---
 
-## 🔑 Cara Mendapatkan Auth Token
+## 🔑 How to Get Auth Token
 
 ### Visual Guide:
 
-1. **Buka x.com** dan login
-2. **Tekan F12** → Developer Tools terbuka
-3. **Klik tab "Application"** (Chrome) atau "Storage" (Firefox)
-4. Di sidebar kiri:
+1. **Open x.com** and login
+2. **Press F12** → Developer Tools will open
+3. **Click the "Application" tab** (Chrome) or "Storage" (Firefox)
+4. On the left sidebar:
    - Expand **Cookies**
-   - Klik **`https://x.com`**
-5. Di tabel cookies, cari **`auth_token`**
-6. **Klik** pada row tersebut
-7. **Copy value** di bagian bawah atau klik kanan → Copy value
-8. **Paste** token saat diminta program
+   - Click **`https://x.com`**
+5. In the cookies table, look for **`auth_token`**
+6. **Click** on that row
+7. **Copy value** at the bottom or right-click → Copy value
+8. **Paste** the token when prompted by the program
 
 ### 🎥 Screenshot Location:
 
@@ -112,14 +112,14 @@ Developer Tools (F12)
     └── Storage
         └── Cookies
             └── https://x.com
-                └── auth_token  ← Copy value ini
+                └── auth_token  ← Copy this value
 ```
 
 ---
 
-## 💡 Contoh Penggunaan Nyata
+## 💡 Real Usage Examples
 
-### Contoh 1: Scraping Tweet Bahasa Indonesia tentang "AI"
+### Example 1: Scraping Indonesian Tweets about "AI"
 
 ```bash
 panen-tweet
@@ -127,63 +127,63 @@ panen-tweet
 
 Input:
 
-- Auth token: `[paste token Anda]`
-- Kata kunci: `AI kecerdasan buatan`
-- Jumlah: `100`
-- Tanggal mulai: `2024-01-01`
-- Tanggal selesai: `2024-01-07`
+- Auth token: `[paste your token]`
+- Keyword: `AI artificial intelligence`
+- Amount: `100`
+- Start date: `2024-01-01`
+- End date: `2024-01-07`
 - Interval: `1`
-- Bahasa: `id`
-- Jenis: `2` (Latest)
+- Language: `id`
+- Type: `2` (Latest)
 
-Output: `tweets_AIkecerdasanbuatan_latest_20240101-20240107.csv`
+Output: `tweets_AIartificialintelligence_latest_20240101-20240107.csv`
 
-### Contoh 2: Scraping Top Tweets tentang "Python"
-
-Input:
-
-- Kata kunci: `python programming`
-- Jumlah: `50`
-- Tanggal: Dec 2024
-- Bahasa: `en`
-- Jenis: `1` (Top)
-
-### Contoh 3: Research tentang Brand/Product
+### Example 2: Scraping Top Tweets about "Python"
 
 Input:
 
-- Kata kunci: `iPhone 15`
-- Jumlah: `200`
-- Periode: 1 minggu
-- Bahasa: `en`
-- Jenis: `2` (Latest - untuk sentiment analysis)
+- Keyword: `python programming`
+- Amount: `50`
+- Date: Dec 2024
+- Language: `en`
+- Type: `1` (Top)
+
+### Example 3: Research on a Brand/Product
+
+Input:
+
+- Keyword: `iPhone 15`
+- Amount: `200`
+- Period: 1 week
+- Language: `en`
+- Type: `2` (Latest - for sentiment analysis)
 
 ---
 
-## ⚙️ Tips Penggunaan
+## ⚙️ Usage Tips
 
-### 1. Untuk Dataset Besar
+### 1. For Large Datasets
 
-- Gunakan interval kecil (1 hari)
-- Target per sesi: 50-100 tweets
-- Jangan terburu-buru
+- Use a small interval (1 day)
+- Target per session: 50-100 tweets
+- Do not rush
 
-### 2. Menghindari Rate Limit
+### 2. Avoiding Rate Limit
 
-- Pause time: 5-10 detik
-- Jeda antar sesi: otomatis 10 detik
-- Jangan jalankan multiple instance
+- Pause time: 5-10 seconds
+- Interval between sessions: auto 10 seconds
+- Do not run multiple instances
 
-### 3. Filter yang Efektif
+### 3. Effective Filters
 
-- Gunakan keyword spesifik
-- Kombinasikan dengan bahasa
-- Pilih Top untuk kualitas, Latest untuk kuantitas
+- Use specific keywords
+- Combine with a language
+- Choose Top for quality, Latest for quantity
 
-### 4. Keamanan Token
+### 4. Token Security
 
 ```bash
-# Gunakan environment variable (lebih aman)
+# Use environment variable (safer)
 $env:TWITTER_AUTH_TOKEN = "your_token"
 panen-tweet
 ```
@@ -192,36 +192,36 @@ panen-tweet
 
 ## 🐛 Quick Troubleshooting
 
-| Problem              | Solution                                 |
-| -------------------- | ---------------------------------------- |
-| "Command not found"  | Install ulang: `pip install panen-tweet` |
-| "No tweets found"    | Cek keyword, tanggal, atau token         |
-| "WebDriver error"    | Install Chrome browser                   |
-| "Auth invalid"       | Dapatkan token baru dari x.com           |
-| Browser tidak muncul | Normal (headless mode)                   |
+| Problem               | Solution                                 |
+| --------------------- | ---------------------------------------- |
+| "Command not found"   | Reinstall: `pip install panen-tweet`     |
+| "No tweets found"     | Check keyword, date, or token            |
+| "WebDriver error"     | Install Chrome browser                   |
+| "Auth invalid"        | Get a new token from x.com               |
+| Browser doesn't open  | Normal (headless mode)                   |
 
 ---
 
 ## 📊 Output CSV Format
 
-File CSV akan berisi kolom:
+The CSV file will contain the columns:
 
-- `username` - Nama user
+- `username` - User's name
 - `handle` - @username
-- `timestamp` - Waktu post
-- `tweet_text` - Isi tweet
-- `url` - Link ke tweet
-- `reply_count` - Jumlah reply
-- `retweet_count` - Jumlah RT
-- `like_count` - Jumlah like
+- `timestamp` - Time posted
+- `tweet_text` - Tweet content
+- `url` - Link to tweet
+- `reply_count` - Number of replies
+- `retweet_count` - Number of RTs
+- `like_count` - Number of likes
 
-Import ke Excel/Google Sheets untuk analisis lebih lanjut!
+Import into Excel/Google Sheets for further analysis!
 
 ---
 
-## 🆘 Butuh Bantuan?
+## 🆘 Need Help?
 
-- **README lengkap**: [README.md](README.md)
+- **Full README**: [README.md](README.md)
 - **GitHub Issues**: [Issues](https://github.com/Dhaniaaa/panen-tweet/issues)
 - **Email**: rhamadhanigb19@gmail.com
 

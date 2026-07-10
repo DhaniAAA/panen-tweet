@@ -1,5 +1,5 @@
 """
-Core functionality untuk scraping Twitter/X
+Core functionality for scraping Twitter/X
 """
 import time
 import pandas as pd
@@ -20,17 +20,17 @@ import os
 
 
 class TwitterScraper:
-    """Kelas utama untuk scraping Twitter/X"""
+    """Main class for scraping Twitter/X"""
 
     def __init__(self, auth_token=None, scroll_pause_time=5, headless=True, chrome_binary_path=None):
         """
-        Inisialisasi TwitterScraper
+        Initialize TwitterScraper
 
         Args:
-            auth_token (str): Cookie auth_token untuk login
-            scroll_pause_time (int): Waktu jeda antara scroll (dalam detik)
-            headless (bool): Jalankan browser dalam mode headless
-            chrome_binary_path (str): Lokasi file executable Chrome (opsional)
+            auth_token (str): auth_token cookie for login
+            scroll_pause_time (int): Pause time between scrolls (in seconds)
+            headless (bool): Run browser in headless mode
+            chrome_binary_path (str): Location of the Chrome executable (optional)
         """
         self.auth_token = auth_token
         self.scroll_pause_time = scroll_pause_time
@@ -40,13 +40,13 @@ class TwitterScraper:
         self.user_data_dir = None
 
     def setup_driver(self):
-        """Menyiapkan instance WebDriver untuk Chrome"""
-        print("Mencoba menyiapkan WebDriver...")
+        """Setup Chrome WebDriver instance"""
+        print("Attempting to setup WebDriver...")
         chrome_options = Options()
 
         if self.chrome_binary_path:
             chrome_options.binary_location = self.chrome_binary_path
-            print(f"Menggunakan binary Chrome kustom: {self.chrome_binary_path}")
+            print(f"Using custom Chrome binary: {self.chrome_binary_path}")
 
         if self.headless:
             chrome_options.add_argument("--headless=new")
@@ -64,46 +64,46 @@ class TwitterScraper:
         try:
             service = Service(ChromeDriverManager().install())
             self.driver = webdriver.Chrome(service=service, options=chrome_options)
-            print("WebDriver berhasil disiapkan.")
+            print("WebDriver setup successful.")
             return True
         except Exception as e:
-            print("❌ Error saat menyiapkan WebDriver.")
-            print(f"Detail error: {str(e)}")
+            print("❌ Error setting up WebDriver.")
+            print(f"Error details: {str(e)}")
 
             if "cannot find Chrome binary" in str(e):
                 import platform
                 if platform.system() == "Linux":
-                    print("\n⚠️  DETEKSI LINUX/COLAB: Google Chrome belum terinstall!")
-                    print("Silakan jalankan perintah berikut di terminal/sel Anda untuk menginstall:")
+                    print("\n⚠️  LINUX/COLAB DETECTED: Google Chrome is not installed!")
+                    print("Please run the following commands in your terminal/cell to install:")
                     print("-" * 50)
                     print("!wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb")
                     print("!dpkg -i google-chrome-stable_current_amd64.deb")
                     print("!apt-get install -f -y")
                     print("-" * 50)
-                    print("Setelah install, restart runtime/kernel Anda.")
+                    print("After installation, restart your runtime/kernel.")
 
             return False
 
     def login(self):
-        """Login menggunakan cookie auth_token"""
+        """Login using auth_token cookie"""
         if not self.auth_token or self.auth_token == "cookie kalian":
-            print("PERINGATAN: Cookie tidak diatur. Script mungkin akan terhadang halaman login.")
+            print("WARNING: Cookie not set. The script might get blocked by the login page.")
             return False
 
-        print("Mengunjungi x.com untuk menyuntikkan cookie login...")
+        print("Visiting x.com to inject login cookie...")
         self.driver.get("https://x.com")
         time.sleep(2)
 
         cookie = {'name': 'auth_token', 'value': self.auth_token, 'domain': '.x.com'}
         self.driver.add_cookie(cookie)
-        print("Cookie berhasil disuntikkan.")
+        print("Cookie successfully injected.")
         return True
 
         return True
 
     def download_media(self, media_url, output_folder):
         """
-        Download media dari URL ke folder tujuan
+        Download media from URL to the target folder
         """
         if not media_url:
             return None
@@ -125,52 +125,52 @@ class TwitterScraper:
                         f.write(chunk)
                 return filename
         except Exception as e:
-            print(f"Gagal mengunduh media {media_url}: {str(e)}")
+            print(f"Failed to download media {media_url}: {str(e)}")
             return None
 
     def scrape_tweets(self, query, target_count, search_type='top'):
         """
-        Mengekstrak data tweet dari halaman pencarian
+        Extract tweet data from the search page
 
         Args:
-            query (str): Query pencarian yang sudah di-encode
-            target_count (int): Jumlah target tweet yang ingin diambil
-            search_type (str): 'top' untuk tweet teratas, 'latest' untuk terbaru
+            query (str): Encoded search query
+            target_count (int): Target number of tweets to collect
+            search_type (str): 'top' for top tweets, 'latest' for latest tweets
 
         Returns:
-            list: List dictionary berisi data tweet
+            list: List of dictionaries containing tweet data
         """
-        # Membuat URL dasar
+        # Create base URL
         search_url = f"https://x.com/search?q={query}&src=typed_query"
         if search_type == 'latest':
             search_url += "&f=live"
 
-        print(f"Mengunjungi halaman pencarian: {search_url}")
+        print(f"Visiting search page: {search_url}")
         self.driver.get(search_url)
 
         try:
             WebDriverWait(self.driver, 20).until(
                 EC.presence_of_element_located((By.XPATH, "//article[@data-testid='tweet']"))
             )
-            print("Konten tweet terdeteksi. Memulai proses pengambilan data.")
+            print("Tweet content detected. Starting data extraction process.")
         except TimeoutException:
-            print("Batas waktu menunggu habis. Tidak ada tweet yang ditemukan untuk sesi ini.")
-            print("Ini bisa terjadi jika tidak ada tweet pada rentang tanggal ini atau karena masalah jaringan.")
+            print("Timeout waiting for tweets. No tweets found for this session.")
+            print("This could happen if there are no tweets in this date range or due to network issues.")
             return []
 
-        # Scroll hingga target tercapai
+        # Scroll until target is reached
         tweets_data = {}
         last_height = self.driver.execute_script("return document.body.scrollHeight")
         scroll_attempts = 0
 
         while len(tweets_data) < target_count:
-            print(f"\nTweet terkumpul sesi ini: {len(tweets_data)}/{target_count}. Melakukan scroll...")
+            print(f"\nTweets collected this session: {len(tweets_data)}/{target_count}. Scrolling...")
 
             tweet_articles = self.driver.find_elements(By.XPATH, "//article[@data-testid='tweet']")
 
             for tweet in tweet_articles:
                 try:
-                    # Menggunakan URL sebagai ID unik untuk menghindari duplikasi
+                    # Using URL as unique ID to avoid duplication
                     tweet_url_elements = tweet.find_elements(By.XPATH, ".//a[contains(@href, '/status/')]")
                     tweet_url = tweet_url_elements[0].get_attribute('href') if tweet_url_elements else None
 
@@ -219,7 +219,7 @@ class TwitterScraper:
                     continue
 
             if len(tweets_data) >= target_count:
-                print(f"Target {target_count} tweet untuk sesi ini telah tercapai.")
+                print(f"Target of {target_count} tweets for this session has been reached.")
                 break
 
             self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
@@ -228,9 +228,9 @@ class TwitterScraper:
             new_height = self.driver.execute_script("return document.body.scrollHeight")
             if new_height == last_height:
                 scroll_attempts += 1
-                print("Sudah mencapai akhir halaman untuk sesi ini...")
+                print("Reached the end of the page for this session...")
                 if scroll_attempts > 3:
-                    print("Tidak ada tweet baru yang dimuat. Mengakhiri sesi ini.")
+                    print("No new tweets loaded. Ending this session.")
                     break
             else:
                 scroll_attempts = 0
@@ -244,19 +244,19 @@ class TwitterScraper:
                                 download_media=False, media_dir='media'):
 
         """
-        Scraping tweet dengan rentang tanggal dan interval
+        Scrape tweets with date range and interval
 
         Args:
-            keyword (str): Kata kunci pencarian
-            target_per_session (int): Jumlah target tweet per sesi
-            start_date (datetime): Tanggal mulai
-            end_date (datetime): Tanggal selesai
-            interval_days (int): Interval hari per sesi
-            lang (str, optional): Kode bahasa (misal: 'id', 'en'). Jika kosong/None, mencari semua bahasa.
-            search_type (str): 'top' atau 'latest'
+            keyword (str): Search keyword
+            target_per_session (int): Target number of tweets per session
+            start_date (datetime): Start date
+            end_date (datetime): End date
+            interval_days (int): Interval days per session
+            lang (str, optional): Language code (e.g., 'en', 'id'). If None/empty, searches all languages.
+            search_type (str): 'top' or 'latest'
 
         Returns:
-            pd.DataFrame: DataFrame berisi semua tweet yang berhasil diambil
+            pd.DataFrame: DataFrame containing all successfully collected tweets
         """
         if not self.setup_driver():
             return None
@@ -272,7 +272,7 @@ class TwitterScraper:
             # Auto-Resume Logic
             if resume and os.path.exists(output_filename):
                 try:
-                    print(f"Mengecek file existing untuk resume: {output_filename}")
+                    print(f"Checking existing file for resume: {output_filename}")
                     df_existing = pd.read_csv(output_filename)
                     if not df_existing.empty and 'timestamp' in df_existing.columns:
                         # Convert to datetime to find max
@@ -283,13 +283,13 @@ class TwitterScraper:
                             # Start from next day of last scraped date
                             next_start_date = last_date_scraped.date() + datetime.timedelta(days=1)
                             if next_start_date > current_date.date(): # Assuming start_date input is datetime
-                                print(f"Resuming scraping dari tanggal: {next_start_date}")
+                                print(f"Resuming scraping from date: {next_start_date}")
                                 # Adjust current_date to next_start_date (keeping time if needed, but usually 00:00)
                                 current_date = datetime.datetime.combine(next_start_date, datetime.time.min)
                 except Exception as e:
-                    print(f"Gagal melakukan resume otomatis: {str(e)}")
+                    print(f"Failed to auto-resume: {str(e)}")
 
-            # Loop utama untuk scraping per interval
+            # Main loop for scraping per interval
             try:
                 while current_date <= end_date:
                     chunk_end_date = current_date + datetime.timedelta(days=interval_days)
@@ -298,7 +298,7 @@ class TwitterScraper:
                     until_str = chunk_end_date.strftime('%Y-%m-%d')
 
                     print("\n" + "="*50)
-                    print(f"--- MEMULAI SESI UNTUK TANGGAL: {since_str} hingga {until_str} ---")
+                    print(f"--- STARTING SESSION FOR DATES: {since_str} to {until_str} ---")
                     print("="*50)
 
                     lang_query = f" lang:{lang}" if lang else ""
@@ -331,54 +331,54 @@ class TwitterScraper:
                                     if url:
                                         self.download_media(url, media_dir)
 
-                    print(f"\nSesi untuk {since_str} - {until_str} selesai.")
-                    print(f"Total tweet terkumpul sejauh ini: {len(all_scraped_data)}")
+                    print(f"\nSession for {since_str} - {until_str} finished.")
+                    print(f"Total tweets collected so far: {len(all_scraped_data)}")
 
                     current_date = chunk_end_date
 
                     if current_date <= end_date:
-                        print("Memberi jeda 10 detik sebelum sesi berikutnya...")
+                        print("Pausing for 10 seconds before the next session...")
                         time.sleep(10)
             except KeyboardInterrupt:
-                print("\n\n⚠️  PROSES DIHENTIKAN OLEH PENGGUNA (CTRL+C)!")
-                print("🛑 Menghentikan sisa antrian scraping...")
-                print("💾 Memproses dan menyimpan data yang sudah terkumpul sejauh ini...")
-                # Kita tidak raise error lagi, tapi membiarkan flow lanjut ke bawah
-                # untuk menyimpan data yang ada di all_scraped_data
+                print("\n\n⚠️  PROCESS STOPPED BY USER (CTRL+C)!")
+                print("🛑 Stopping the remaining scraping queue...")
+                print("💾 Processing and saving the data collected so far...")
+                # We do not raise error again, but let flow continue downwards
+                # to save data present in all_scraped_data
 
-            # Proses setelah semua sesi selesai
+            # Process after all sessions finish
             if not all_scraped_data:
-                print("\nTidak ada data yang berhasil diambil dari seluruh sesi.")
+                print("\nNo data was successfully collected from any session.")
                 return None
 
-            print("\n--- SEMUA SESI SELESAI ---")
-            print("Menggabungkan dan membersihkan data duplikat...")
+            print("\n--- ALL SESSIONS FINISHED ---")
+            print("Merging and cleaning duplicate data...")
 
             df = pd.DataFrame(all_scraped_data)
             df.drop_duplicates(subset=['url'], inplace=True, keep='first')
 
-            print(f"Total tweet unik yang berhasil diambil: {len(df)}")
+            print(f"Total unique tweets successfully collected: {len(df)}")
             return df
 
         finally:
             self.quit()
 
     def quit(self):
-        """Tutup browser dan bersihkan resource"""
+        """Close browser and clean up resources"""
         if self.driver:
-            print("\nMenutup browser...")
+            print("\nClosing browser...")
             self.driver.quit()
         if self.user_data_dir:
-            print(f"Membersihkan direktori sementara: {self.user_data_dir}")
+            print(f"Cleaning up temporary directory: {self.user_data_dir}")
             shutil.rmtree(self.user_data_dir, ignore_errors=True)
 
     def save_to_csv(self, df, filename):
         """
-        Simpan DataFrame ke file CSV
+        Save DataFrame to CSV file
 
         Args:
-            df (pd.DataFrame): DataFrame yang akan disimpan
-            filename (str): Nama file output
+            df (pd.DataFrame): DataFrame to be saved
+            filename (str): Output filename
         """
         df.to_csv(filename, index=False, encoding='utf-8-sig')
-        print(f"\nData telah disimpan di file: {filename}")
+        print(f"\nData has been saved to file: {filename}")
