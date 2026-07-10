@@ -69,7 +69,6 @@ def get_user_input():
 def install_chrome_linux():
     """Helper function to install Chrome on Linux/Colab"""
     import subprocess
-    import sys
     import platform
 
     if platform.system() != "Linux":
@@ -77,68 +76,63 @@ def install_chrome_linux():
         print("For Windows/Mac, please download Chrome from the official website.")
         return
 
-    def run(cmd, check=True):
-        print(f"Exec: {cmd}")
-        return subprocess.run(cmd, shell=True, check=check, capture_output=False)
+    def run(cmd, check=False):
+        return subprocess.run(cmd, shell=True, check=check,
+                              env={**__import__('os').environ, 'DEBIAN_FRONTEND': 'noninteractive'})
 
     # Check if Chrome already installed
     if subprocess.call(["which", "google-chrome"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
         print("✅ Google Chrome is already installed!")
-        result = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True)
-        print(result.stdout.strip())
+        r = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True)
+        print(r.stdout.strip())
         return
 
     print("🚀 Starting Google Chrome installation...")
-    print("Step 1/4: Updating apt package lists...")
-    run("apt-get update -q", check=False)
 
-    print("\nStep 2/4: Downloading Google Chrome...")
-    try:
-        run("wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb")
-    except subprocess.CalledProcessError:
-        print("❌ Failed to download Chrome .deb package. Check your internet connection.")
+    print("Step 1/3: Updating apt package lists (this fixes 404 errors)...")
+    run("apt-get update -qq")
+
+    print("Step 2/3: Downloading Google Chrome...")
+    dl = run("wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb")
+    if dl.returncode != 0:
+        print("❌ Failed to download Chrome. Check your internet connection.")
         return
 
-    print("\nStep 3/4: Installing Chrome and fixing dependencies...")
-    # First attempt: dpkg install (may fail due to missing deps)
-    subprocess.run("dpkg -i google-chrome-stable_current_amd64.deb", shell=True, check=False)
-    # Fix missing dependencies, ignoring unavailable packages
-    fix_result = subprocess.run(
-        "apt-get install -f -y --fix-missing",
-        shell=True, check=False
-    )
+    print("Step 3/3: Installing Chrome with automatic dependency resolution...")
+    # 'apt install ./file.deb' resolves ALL dependencies automatically — better than dpkg+fix
+    result = run("apt install -y ./google-chrome-stable_current_amd64.deb --fix-missing -qq")
 
-    print("\nStep 4/4: Verifying installation...")
+    # Verify Chrome
     if subprocess.call(["which", "google-chrome"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-        result = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True)
-        print(f"✅ Google Chrome successfully installed! {result.stdout.strip()}")
-        print("Please restart your runtime/notebook before running the scraper.")
+        r = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True)
+        print(f"\n✅ Google Chrome successfully installed! {r.stdout.strip()}")
+        print("⚠️  Please restart your runtime/notebook, then reinstall panen-tweet:")
+        print("    !pip install panen-tweet --force-reinstall -q")
         return
 
-    # Fallback: try chromium-browser (usually available on Colab)
-    print("\n⚠️  Google Chrome install failed. Trying Chromium as fallback...")
-    fallback_result = subprocess.run(
-        "apt-get install -y chromium-browser chromium-chromedriver --fix-missing",
-        shell=True, check=False
-    )
+    # Fallback: Chromium (usually available on Colab even when Chrome fails)
+    print("\n⚠️  Chrome install failed. Trying Chromium as fallback...")
+    run("apt-get install -y chromium-browser chromium-chromedriver --fix-missing -qq")
 
     if subprocess.call(["which", "chromium-browser"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-        result = subprocess.run(["chromium-browser", "--version"], capture_output=True, text=True)
-        print(f"✅ Chromium installed as fallback! {result.stdout.strip()}")
+        r = subprocess.run(["chromium-browser", "--version"], capture_output=True, text=True)
+        print(f"✅ Chromium installed as fallback! {r.stdout.strip()}")
         print()
-        print("⚠️  Since Chromium was installed instead of Chrome, you must pass the binary path:")
+        print("⚠️  Use chrome_binary_path when initializing the scraper:")
         print("    scraper = TwitterScraper(")
         print("        auth_token=auth_token,")
         print("        headless=True,")
         print("        chrome_binary_path='/usr/bin/chromium-browser'")
         print("    )")
         print()
-        print("Please restart your runtime/notebook before running the scraper.")
+        print("⚠️  Please restart your runtime/notebook before running the scraper.")
     else:
         print("\n❌ Both Chrome and Chromium installation failed.")
-        print("Try running these commands manually in separate cells:")
+        print("Run these commands manually in Colab cells:")
         print("  !apt-get update")
-        print("  !apt-get install -y chromium-browser chromium-chromedriver --fix-missing")
+        print("  !apt install -y ./google-chrome-stable_current_amd64.deb --fix-missing")
+
+
 
 
 
