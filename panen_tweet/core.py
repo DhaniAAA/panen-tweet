@@ -51,11 +51,23 @@ class TwitterScraper:
         if self.headless:
             chrome_options.add_argument("--headless=new")
 
+        # Core stability flags
         chrome_options.add_argument("--no-sandbox")
         chrome_options.add_argument("--disable-dev-shm-usage")
         chrome_options.add_argument("--disable-gpu")
         chrome_options.add_argument("--window-size=1920,1080")
         chrome_options.add_argument("--log-level=3")
+
+        # Extra flags for Linux/Colab/VPS stability
+        import platform
+        if platform.system() == "Linux":
+            chrome_options.add_argument("--disable-setuid-sandbox")
+            chrome_options.add_argument("--remote-debugging-port=9222")
+            chrome_options.add_argument("--disable-software-rasterizer")
+            chrome_options.add_argument("--disable-extensions")
+            chrome_options.add_argument("--disable-background-networking")
+            chrome_options.add_argument("--single-process")
+
         chrome_options.add_argument(
             'user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
             'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
@@ -70,8 +82,8 @@ class TwitterScraper:
             print("❌ Error setting up WebDriver.")
             print(f"Error details: {str(e)}")
 
+            import platform
             if "cannot find Chrome binary" in str(e):
-                import platform
                 if platform.system() == "Linux":
                     print("\n⚠️  LINUX/COLAB DETECTED: Google Chrome is not installed!")
                     print("Please run the following commands in your terminal/cell to install:")
@@ -81,6 +93,17 @@ class TwitterScraper:
                     print("!apt-get install -f -y")
                     print("-" * 50)
                     print("After installation, restart your runtime/kernel.")
+
+            elif "Chrome instance exited" in str(e) or "session not created" in str(e):
+                print("\n⚠️  Chrome crashed on startup. Possible causes:")
+                if platform.system() == "Linux":
+                    print("  1. Run: panen-tweet install-chrome  (to install/reinstall Chrome)")
+                    print("  2. Check Chrome version: google-chrome --version")
+                    print("  3. Try reinstalling ChromeDriver: pip install --upgrade webdriver-manager")
+                    print("  4. If on Colab, restart runtime and run install-chrome again.")
+                else:
+                    print("  1. Reinstall Google Chrome from https://www.google.com/chrome/")
+                    print("  2. Run: pip install --upgrade webdriver-manager selenium")
 
             return False
 
