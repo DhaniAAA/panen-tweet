@@ -62,16 +62,19 @@ class TwitterScraper:
         import platform
         if platform.system() == "Linux":
             chrome_options.add_argument("--disable-setuid-sandbox")
-            chrome_options.add_argument("--remote-debugging-port=9222")
             chrome_options.add_argument("--disable-software-rasterizer")
             chrome_options.add_argument("--disable-extensions")
             chrome_options.add_argument("--disable-background-networking")
-            chrome_options.add_argument("--single-process")
+            chrome_options.add_argument("--disable-renderer-backgrounding")
+            chrome_options.add_argument("--disable-background-timer-throttling")
+            # NOTE: --single-process is intentionally excluded — it causes
+            # "renderer disconnected" crashes on Colab/containerized environments
 
         chrome_options.add_argument(
             'user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
             'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
         )
+
 
         try:
             service = Service(ChromeDriverManager().install())
