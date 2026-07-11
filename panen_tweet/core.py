@@ -58,21 +58,25 @@ class TwitterScraper:
         chrome_options.add_argument("--window-size=1920,1080")
         chrome_options.add_argument("--log-level=3")
 
+        # Anti-bot detection evasion
+        chrome_options.add_argument("--disable-blink-features=AutomationControlled")
+        chrome_options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        chrome_options.add_experimental_option('useAutomationExtension', False)
+
         # Extra flags for Linux/Colab/VPS stability
         import platform
         if platform.system() == "Linux":
             chrome_options.add_argument("--disable-setuid-sandbox")
-            chrome_options.add_argument("--disable-software-rasterizer")
             chrome_options.add_argument("--disable-extensions")
             chrome_options.add_argument("--disable-background-networking")
             chrome_options.add_argument("--disable-renderer-backgrounding")
             chrome_options.add_argument("--disable-background-timer-throttling")
-            # NOTE: --single-process is intentionally excluded — it causes
-            # "renderer disconnected" crashes on Colab/containerized environments
+            # NOTE: --single-process and --disable-software-rasterizer are excluded.
+            # Disabling software rasterizer on headless Linux without GPU causes Chrome's renderer to crash.
 
         chrome_options.add_argument(
-            'user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-            'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+            'user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
+            'Chrome/122.0.0.0 Safari/537.36'
         )
 
 

@@ -10,7 +10,7 @@ with open('README.md', 'r', encoding='utf-8') as f:
 
 setup(
     name='panen-tweet',
-    version='7.10.2026.1',
+    version='7.10.2026.2',
     author='Ramadhani',
     author_email='rhamadhanigb19@gmail.com',
     description='Powerful Twitter/X scraping tool with Selenium',

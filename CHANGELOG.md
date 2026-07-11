@@ -2,13 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.10.2026.2] - 2026-07-11
+
+### Fixed
+
+- **Anti-Bot Detection**: Added Chrome flags (`--disable-blink-features=AutomationControlled`, `--excludeSwitches`, `--useAutomationExtension`) to evade X's bot detection.
+
 ## [7.10.2026.1] - 2026-07-10
 
 ### Changed
 
 - Version scheme updated to date-based format (YY.DD.MM.YYYY.build).
-
-
 
 ## [1.1.3] - 2026-07-10
 
