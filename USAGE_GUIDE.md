@@ -26,8 +26,10 @@ The program will ask you to input:
 4. **Start date** (e.g., 2024-01-01)
 5. **End date** (e.g., 2024-01-07)
 6. **Interval days** (e.g., 1)
-7. **Language** (e.g., en or id)
+7. **Language** (e.g., en or id — blank for all languages)
 8. **Tweet type** (1=Top, 2=Latest)
+9. **Auto-resume** (y/n — resume from an interrupted run)
+10. **Download media** (y/n — save tweet images to a folder)
 
 #### Step 4: Wait for Process to Finish
 
@@ -47,13 +49,17 @@ If you haven't installed the package or want to do development:
 
 ```bash
 # Install dependencies
-pip install pandas selenium webdriver-manager
+pip install pandas selenium webdriver-manager requests
 
 # Run script
 python main.py
 ```
 
 Then follow the same instructions as Method 1.
+
+> **Note:** `main.py` is a legacy standalone script kept for reference. It lacks the
+> auto-resume and media-download features that the installed `panen-tweet` package has.
+> Prefer Method 1 or Method 3 for full functionality.
 
 ---
 
@@ -177,7 +183,7 @@ Input:
 ### 3. Effective Filters
 
 - Use specific keywords
-- Combine with a language
+- Leave language blank (`lang=None`) when scraping recent date ranges — X's `lang:` operator often returns 0 results on recent dates
 - Choose Top for quality, Latest for quantity
 
 ### 4. Token Security
@@ -195,7 +201,7 @@ panen-tweet
 | Problem               | Solution                                 |
 | --------------------- | ---------------------------------------- |
 | "Command not found"   | Reinstall: `pip install panen-tweet`     |
-| "No tweets found"     | Check keyword, date, or token            |
+| "No tweets found"     | Check keyword, date, token, or set `lang=None` |
 | "WebDriver error"     | Install Chrome browser                   |
 | "Auth invalid"        | Get a new token from x.com               |
 | Browser doesn't open  | Normal (headless mode)                   |
@@ -209,11 +215,15 @@ The CSV file will contain the columns:
 - `username` - User's name
 - `handle` - @username
 - `timestamp` - Time posted
-- `tweet_text` - Tweet content
+- `tweet_text` - Tweet content (empty for media-only tweets)
 - `url` - Link to tweet
 - `reply_count` - Number of replies
 - `retweet_count` - Number of RTs
 - `like_count` - Number of likes
+- `media_urls` - Media URLs separated by `;` (empty when the tweet has no media)
+
+The file is appended to across sessions and saved with a UTF-8 BOM so Excel opens
+it correctly.
 
 Import into Excel/Google Sheets for further analysis!
 

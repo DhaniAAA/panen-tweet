@@ -26,7 +26,7 @@ Usage example:
         scraper.save_to_csv(df, "tweets.csv")
 """
 
-__version__ = '7.10.2026.2'
+__version__ = '11.29.2026.1'
 __author__ = 'Ramadhani'
 __all__ = ['TwitterScraper']
 

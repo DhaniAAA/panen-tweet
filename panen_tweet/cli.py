@@ -48,7 +48,8 @@ def get_user_input():
         except ValueError:
             print("Invalid input, please enter a number.")
 
-    lang = input("6. Enter language code (e.g., 'id' or 'en', leave blank for all languages): ").strip()
+    print("   (Tip: Leave blank / press Enter for best results — X's lang: filter often returns empty on recent dates)")
+    lang = input("6. Enter language code (e.g., 'id' or 'en', recommended: leave blank): ").strip()
     if not lang:
         lang = None
 

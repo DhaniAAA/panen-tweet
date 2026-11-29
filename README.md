@@ -123,21 +123,35 @@ The program will guide you interactively. You will be asked to enter:
 | 6   | Interval days per session | `1` _(1 = per day)_                                           |
 | 7   | Language code             | `id` _(Indonesian)_, `en` _(English)_, or leave blank for all |
 | 8   | Tweet type                | `1` _(Top)_ or `2` _(Latest)_                                 |
+| 9   | Enable auto-resume?       | `y` / `n` _(default `n`)_                                    |
+| 10  | Download media?           | `y` / `n` _(default `n`)_                                    |
 
 **Example terminal output:**
 
 ```
-TWITTER/X SCRAPER - PANEN TWEET
-================================
+============================================================
+       SCRAPE-X - Twitter/X Scraping Tool
+============================================================
+
+IMPORTANT: You need the 'auth_token' cookie from your Twitter/X account.
+...
 Enter your auth_token: <paste_token_here>
 
+============================================================
+       SCRAPING CONFIGURATION
+============================================================
+
 1. Enter search keyword/topic: jakarta flood
-2. How many MAXIMUM tweets to scrape PER SESSION? 100
+2. What is the MAXIMUM number of tweets to collect PER SESSION? 100
 3. Enter overall START DATE (YYYY-MM-DD): 2024-01-01
 4. Enter overall END DATE (YYYY-MM-DD): 2024-01-07
-5. How many interval days per session? (1 = per day): 1
-6. Enter language code (id / en / ja / etc, or leave blank): en
+5. How many interval days per scraping session? (e.g., 1 for per day): 1
+6. Enter language code (e.g., 'id' or 'en', leave blank for all languages): en
 7. Select tweet type (1 for Top, 2 for Latest): 2
+
+--- Additional Options ---
+Enable Auto-Resume if interrupted? (y/n, default n): y
+Download media (images)? (y/n, default n): n
 ```
 
 **The scraped results** will be automatically saved to a CSV file, example:
@@ -157,9 +171,7 @@ import os
 # ✅ Safe way: read token from environment variable
 # Run this in terminal first: export TWITTER_AUTH_TOKEN="yourtoken"
 
-# ⚠️ DO NOT replace 'TWITTER_AUTH_TOKEN' below with your actual token!
-# os.getenv() looks for the variable NAME, not the value.
-auth_token = "TWITTER_AUTH_TOKEN"
+auth_token = os.getenv('TWITTER_AUTH_TOKEN')
 
 if not auth_token:
     raise ValueError("Token is not set! See SECURITY.md for instructions.")
@@ -178,7 +190,7 @@ df = scraper.scrape_with_date_range(
     start_date=datetime.datetime(2024, 1, 1),
     end_date=datetime.datetime(2024, 1, 7),
     interval_days=1,
-    lang=None,            # Use language code like 'en' or 'id', or None for all languages
+    lang=None,            # Recommended: None for all languages (X's lang: filter often misses recent tweets)
     search_type='latest'  # 'top' or 'latest'
 )
 
@@ -248,18 +260,22 @@ Scraping results are automatically saved in CSV format with the following column
 | `username`      | Display name of the user                    |
 | `handle`        | Twitter account name (`@username`)          |
 | `timestamp`     | Time the tweet was posted (ISO 8601 format) |
-| `tweet_text`    | Text content of the tweet                   |
+| `tweet_text`    | Text content of the tweet (empty for media-only tweets) |
 | `url`           | Direct link to the tweet                    |
 | `reply_count`   | Number of replies                           |
 | `retweet_count` | Number of retweets                          |
 | `like_count`    | Number of likes                             |
+| `media_urls`    | Media URLs, separated by `;` (empty when the tweet has no media) |
 
 **Example CSV content:**
 
 ```csv
-username,handle,timestamp,tweet_text,url,reply_count,retweet_count,like_count
-Budi Santoso,@budisant,2024-01-01T10:30:00.000Z,"Severe flood in Jakarta!",https://x.com/budisant/status/123,5,10,25
+username,handle,timestamp,tweet_text,url,reply_count,retweet_count,like_count,media_urls
+Budi Santoso,@budisant,2024-01-01T10:30:00.000Z,"Severe flood in Jakarta!",https://x.com/budisant/status/123,5,10,25,https://pbs.twimg.com/media/ABC123?format=jpg
 ```
+
+> The CSV is written with a UTF-8 BOM (`utf-8-sig`) so Excel opens it correctly. The
+> file is **appended** per session, so a long run keeps adding rows to the same file.
 
 ---
 
@@ -269,9 +285,10 @@ Budi Santoso,@budisant,2024-01-01T10:30:00.000Z,"Severe flood in Jakarta!",https
 
 ```python
 TwitterScraper(
-    auth_token=None,        # (REQUIRED) Token from browser cookie
-    scroll_pause_time=5,    # Pause between scrolls, in seconds (default: 5)
-    headless=True           # True = without browser GUI | False = show browser
+    auth_token=None,           # (REQUIRED) Token from browser cookie
+    scroll_pause_time=5,       # Pause between scrolls, in seconds (default: 5)
+    headless=True,             # True = without browser GUI | False = show browser
+    chrome_binary_path=None    # Path to the Chrome/Chromium executable (optional)
 )
 ```
 
@@ -279,13 +296,55 @@ TwitterScraper(
 
 ```python
 scraper.scrape_with_date_range(
-    keyword="",             # (REQUIRED) Search keyword
-    target_per_session=100, # Target number of tweets per session (default: 100)
-    start_date=datetime,    # (REQUIRED) Start date, format: datetime(YYYY, M, D)
-    end_date=datetime,      # (REQUIRED) End date, format: datetime(YYYY, M, D)
-    interval_days=1,        # Interval days per session (1 = scraping per day)
-    lang=None,              # Language code: 'en', 'id', 'ja', 'es', etc. None for all.
-    search_type='top'       # 'top' = top tweets | 'latest' = latest tweets
+    keyword="",                # (REQUIRED) Search keyword
+    target_per_session=100,    # Target number of tweets per session (default: 100)
+    start_date=datetime,       # (REQUIRED) Start date, format: datetime(YYYY, M, D)
+    end_date=datetime,         # (REQUIRED) End date, format: datetime(YYYY, M, D)
+    interval_days=1,           # Interval days per session (1 = scraping per day)
+    lang=None,                 # Language code ('en', 'id', etc.) or None (recommended; X's lang: filter can miss recent tweets)
+    search_type='top',         # 'top' = top tweets | 'latest' = latest tweets
+    resume=False,              # Resume from the last date already in output_filename
+    output_filename='scraped_data.csv',  # Where to write the CSV
+    download_media=False,      # Download tweet images / video thumbnails
+    media_dir='media'          # Folder to store downloaded media
+)
+```
+
+### Auto-Resume
+
+If a long run is interrupted, restart with `resume=True` and the same
+`output_filename`. The scraper:
+
+1. Reads the existing CSV and starts from the day after the most recent tweet.
+2. Skips tweets whose URL is already in the file, so **no duplicate rows** are appended.
+3. Returns a DataFrame containing both the previous rows and the newly scraped ones.
+
+```python
+df = scraper.scrape_with_date_range(
+    keyword="jakarta flood",
+    target_per_session=100,
+    start_date=datetime.datetime(2024, 1, 1),
+    end_date=datetime.datetime(2024, 1, 30),
+    interval_days=1,
+    resume=True,
+    output_filename="tweets_jakarta.csv",
+)
+```
+
+### Media Download
+
+Set `download_media=True` to save tweet images and video thumbnails alongside the CSV.
+Files keep their original extension (`jpg`, `png`, …) and are stored in `media_dir`.
+
+```python
+df = scraper.scrape_with_date_range(
+    keyword="jakarta flood",
+    target_per_session=50,
+    start_date=datetime.datetime(2024, 1, 1),
+    end_date=datetime.datetime(2024, 1, 7),
+    interval_days=1,
+    download_media=True,
+    media_dir="media",
 )
 ```
 
@@ -355,6 +414,7 @@ No tweets were found for the parameters you entered.
 - Check your internet connection
 - Try more common/popular keywords
 - Check the date range — there might genuinely be no tweets in that period
+- Try `lang=None` (leaving language blank) — X's `lang:` filter often returns empty results on recent dates when combined with `since:`/`until:`
 - Ensure the auth_token is still valid
 
 ---
@@ -379,6 +439,7 @@ scraper = TwitterScraper(auth_token=token, headless=False)
   - `pandas >= 2.0.0`
   - `selenium >= 4.0.0`
   - `webdriver-manager >= 4.0.0`
+  - `requests >= 2.0.0`
 
 ---
 

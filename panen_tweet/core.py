@@ -3,20 +3,21 @@ Core functionality for scraping Twitter/X
 """
 import time
 import pandas as pd
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, parse_qs
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException, WebDriverException
+from selenium.common.exceptions import TimeoutException
 from webdriver_manager.chrome import ChromeDriverManager
 import datetime
-import tempfile
-import shutil
 import requests
 import os
+
+# Path segments that are x.com routes rather than user handles.
+_ROUTE_PREFIXES = {"i", "web", "home", "search", "explore", "notifications", "messages"}
 
 
 class TwitterScraper:
@@ -37,7 +38,6 @@ class TwitterScraper:
         self.headless = headless
         self.chrome_binary_path = chrome_binary_path
         self.driver = None
-        self.user_data_dir = None
 
     def setup_driver(self):
         """Setup Chrome WebDriver instance"""
@@ -129,7 +129,93 @@ class TwitterScraper:
         print("Cookie successfully injected.")
         return True
 
-        return True
+    @staticmethod
+    def _safe_text(tweet, xpath, default=""):
+        """
+        Return the text of the first element matching xpath, or `default`.
+
+        A missing element yields `default` instead of raising, so a tweet
+        whose optional field is absent (e.g. media-only tweets have no
+        tweetText) is kept instead of being discarded.
+        """
+        try:
+            text = tweet.find_element(By.XPATH, xpath).text
+        except Exception:
+            return default
+        return text if text else default
+
+    @staticmethod
+    def _safe_attr(tweet, xpath, attribute, default=""):
+        """Return an attribute of the first element matching xpath, or `default`."""
+        try:
+            value = tweet.find_element(By.XPATH, xpath).get_attribute(attribute)
+        except Exception:
+            return default
+        return value if value else default
+
+    @staticmethod
+    def _author_names(tweet):
+        """
+        Extract (username, handle) from the tweet's User-Name block.
+
+        The User-Name container holds the display name and the @handle as
+        separate spans. Scoping the lookup to that container avoids picking
+        up a mention inside the tweet body.
+        """
+        username, handle = "", ""
+        try:
+            block = tweet.find_element(By.XPATH, ".//div[@data-testid='User-Name']")
+            spans = block.find_elements(By.XPATH, ".//span")
+        except Exception:
+            return username, handle
+
+        for span in spans:
+            try:
+                text = (span.text or "").strip()
+            except Exception:
+                continue
+            if not text:
+                continue
+            if text.startswith("@"):
+                if not handle:
+                    handle = text
+            elif not username:
+                username = text
+
+        return username, handle
+
+    @staticmethod
+    def _handle_from_url(tweet_url):
+        """
+        Derive the @handle from a tweet URL.
+
+        Twitter status URLs look like `/Roebanie/status/123456` or
+        `https://x.com/Roebanie/status/123456`. Used as a fallback when the
+        User-Name block cannot be parsed.
+        """
+        if not tweet_url:
+            return ""
+
+        path = urlparse(tweet_url).path if tweet_url.startswith("http") else tweet_url
+        parts = [p for p in path.split("/") if p]
+
+        # The handle is the segment right before "status".
+        if "status" in parts:
+            index = parts.index("status")
+            if index > 0:
+                candidate = parts[index - 1]
+                if candidate.lower() in _ROUTE_PREFIXES:
+                    return ""
+                return candidate if candidate.startswith("@") else "@" + candidate
+            return ""
+
+        # Fallback: the first segment that is not a route prefix.
+        for part in parts:
+            if part.lower() in _ROUTE_PREFIXES:
+                continue
+            return part if part.startswith("@") else "@" + part
+
+        return ""
 
     def download_media(self, media_url, output_folder):
         """
@@ -142,8 +228,7 @@ class TwitterScraper:
             if not os.path.exists(output_folder):
                 os.makedirs(output_folder)
 
-            # Simple filename from URL
-            filename = os.path.join(output_folder, os.path.basename(media_url.split('?')[0]))
+            filename = os.path.join(output_folder, self._media_filename(media_url))
 
             if os.path.exists(filename):
                 return filename
@@ -157,6 +242,30 @@ class TwitterScraper:
         except Exception as e:
             print(f"Failed to download media {media_url}: {str(e)}")
             return None
+
+    @staticmethod
+    def _media_filename(media_url):
+        """
+        Build a local filename for a media URL.
+
+        Twitter media URLs usually carry the real extension in the `format`
+        query parameter rather than in the path
+        (e.g. `.../media/ABC123?format=jpg&name=small`), so the path alone
+        would produce an extension-less file.
+        """
+        parsed = urlparse(media_url)
+        basename = os.path.basename(parsed.path)
+        if not basename:
+            basename = "media"
+
+        if os.path.splitext(basename)[1]:
+            return basename
+
+        fmt = parse_qs(parsed.query).get("format", [None])[0]
+        if fmt:
+            return f"{basename}.{fmt}"
+
+        return basename
 
     def scrape_tweets(self, query, target_count, search_type='top'):
         """
@@ -172,7 +281,7 @@ class TwitterScraper:
         """
         # Create base URL
         search_url = f"https://x.com/search?q={query}&src=typed_query"
-        if search_type == 'latest':
+        if isinstance(search_type, str) and search_type.strip().lower() == 'latest':
             search_url += "&f=live"
 
         print(f"Visiting search page: {search_url}")
@@ -204,46 +313,53 @@ class TwitterScraper:
                     tweet_url_elements = tweet.find_elements(By.XPATH, ".//a[contains(@href, '/status/')]")
                     tweet_url = tweet_url_elements[0].get_attribute('href') if tweet_url_elements else None
 
-                    if tweet_url and tweet_url not in tweets_data:
-                        username = tweet.find_element(By.XPATH, ".//div[@data-testid='User-Name']//span").text
-                        handle = tweet.find_element(By.XPATH, ".//span[contains(text(), '@')]").text
-                        timestamp = tweet.find_element(By.XPATH, ".//time").get_attribute('datetime')
-                        tweet_text = tweet.find_element(By.XPATH, ".//div[@data-testid='tweetText']").text.replace('\n', ' ')
-                        reply_count = tweet.find_element(By.XPATH, ".//button[@data-testid='reply']").text or "0"
-                        retweet_count = tweet.find_element(By.XPATH, ".//button[@data-testid='retweet']").text or "0"
-                        like_count = tweet.find_element(By.XPATH, ".//button[@data-testid='like']").text or "0"
+                    if not tweet_url or tweet_url in tweets_data:
+                        continue
 
-                        tweets_data[tweet_url] = {
-                            "username": username,
-                            "handle": handle,
-                            "timestamp": timestamp,
-                            "tweet_text": tweet_text,
-                            "url": tweet_url,
-                            "reply_count": reply_count,
-                            "retweet_count": retweet_count,
-                            "like_count": like_count,
-                            "media_urls": []
-                        }
+                    # Each field is extracted independently so that a missing
+                    # optional element (e.g. no tweetText on media-only tweets)
+                    # degrades that field instead of dropping the whole tweet.
+                    username, handle = self._author_names(tweet)
+                    if not handle:
+                        handle = self._handle_from_url(tweet_url)
 
-                        # Extract Media URLs (Images)
-                        try:
-                            media_elements = tweet.find_elements(By.XPATH, ".//div[@data-testid='tweetPhoto']//img")
-                            for el in media_elements:
-                                src = el.get_attribute('src')
-                                if src and src not in tweets_data[tweet_url]["media_urls"]:
-                                    tweets_data[tweet_url]["media_urls"].append(src)
-                        except:
-                            pass
+                    timestamp = self._safe_attr(tweet, ".//time", 'datetime')
+                    tweet_text = self._safe_text(tweet, ".//div[@data-testid='tweetText']").replace('\n', ' ')
+                    reply_count = self._safe_text(tweet, ".//button[@data-testid='reply']", "0")
+                    retweet_count = self._safe_text(tweet, ".//button[@data-testid='retweet']", "0")
+                    like_count = self._safe_text(tweet, ".//button[@data-testid='like']", "0")
 
-                        # Extract Video Thumbnails (simple approach)
-                        try:
-                            video_elements = tweet.find_elements(By.XPATH, ".//div[@data-testid='videoPlayer']//video")
-                            for el in video_elements:
-                                poster = el.get_attribute('poster')
-                                if poster and poster not in tweets_data[tweet_url]["media_urls"]:
-                                    tweets_data[tweet_url]["media_urls"].append(poster)
-                        except:
-                            pass
+                    tweets_data[tweet_url] = {
+                        "username": username,
+                        "handle": handle,
+                        "timestamp": timestamp,
+                        "tweet_text": tweet_text,
+                        "url": tweet_url,
+                        "reply_count": reply_count,
+                        "retweet_count": retweet_count,
+                        "like_count": like_count,
+                        "media_urls": []
+                    }
+
+                    # Extract Media URLs (Images)
+                    try:
+                        media_elements = tweet.find_elements(By.XPATH, ".//div[@data-testid='tweetPhoto']//img")
+                        for el in media_elements:
+                            src = el.get_attribute('src')
+                            if src and src not in tweets_data[tweet_url]["media_urls"]:
+                                tweets_data[tweet_url]["media_urls"].append(src)
+                    except:
+                        pass
+
+                    # Extract Video Thumbnails (simple approach)
+                    try:
+                        video_elements = tweet.find_elements(By.XPATH, ".//div[@data-testid='videoPlayer']//video")
+                        for el in video_elements:
+                            poster = el.get_attribute('poster')
+                            if poster and poster not in tweets_data[tweet_url]["media_urls"]:
+                                tweets_data[tweet_url]["media_urls"].append(poster)
+                    except:
+                        pass
 
                 except Exception:
                     continue
@@ -288,16 +404,27 @@ class TwitterScraper:
         Returns:
             pd.DataFrame: DataFrame containing all successfully collected tweets
         """
+        if lang is not None:
+            if not isinstance(lang, str):
+                raise ValueError(
+                    f"lang must be a string (e.g. 'id', 'en') or None, got {type(lang).__name__}. "
+                    "Did you forget quotes around the language code?"
+                )
+            lang = lang.strip() or None
+
         if not self.setup_driver():
             return None
 
         try:
             self.login()
 
-            self.login()
-
             all_scraped_data = []
             current_date = start_date
+
+            # URLs already present in the output file. Used to avoid appending
+            # the same tweet twice when resuming (the resume window can overlap
+            # with sessions that were partially completed before the interrupt).
+            seen_urls = set()
 
             # Auto-Resume Logic
             if resume and os.path.exists(output_filename):
@@ -308,6 +435,9 @@ class TwitterScraper:
                         # Convert to datetime to find max
                         df_existing['timestamp'] = pd.to_datetime(df_existing['timestamp'])
                         last_date_scraped = df_existing['timestamp'].max()
+
+                        if 'url' in df_existing.columns:
+                            seen_urls = set(df_existing['url'].dropna().tolist())
 
                         if pd.notna(last_date_scraped):
                             # Start from next day of last scraped date
@@ -320,6 +450,12 @@ class TwitterScraper:
                     print(f"Failed to auto-resume: {str(e)}")
 
             # Main loop for scraping per interval
+            if lang:
+                print(
+                    f"⚠️  Note: X/Twitter's 'lang:{lang}' filter often returns 0 results on recent dates "
+                    "due to X search indexing limits. If results are empty, try lang=None."
+                )
+
             try:
                 while current_date <= end_date:
                     chunk_end_date = current_date + datetime.timedelta(days=interval_days)
@@ -338,28 +474,70 @@ class TwitterScraper:
                     session_data = self.scrape_tweets(search_query, target_per_session, search_type)
 
                     if session_data:
-                        all_scraped_data.extend(session_data)
+                        # Drop tweets already present in the output file so a
+                        # resumed run never appends duplicate rows.
+                        if seen_urls:
+                            fresh_data = [t for t in session_data if t.get('url') not in seen_urls]
+                            skipped = len(session_data) - len(fresh_data)
+                            if skipped:
+                                print(f"Skipped {skipped} tweet(s) already present in {output_filename}.")
+                            session_data = fresh_data
 
-                        # Incremental Save & Media Download
-                        if output_filename:
-                            df_session = pd.DataFrame(session_data)
-                            # Convert list to string for CSV
-                            if 'media_urls' in df_session.columns:
-                                df_session['media_urls'] = df_session['media_urls'].apply(lambda x: ';'.join(x) if isinstance(x, list) else x)
+                        if not session_data:
+                            print("No new tweets in this session.")
+                        else:
+                            all_scraped_data.extend(session_data)
 
-                            header = not os.path.exists(output_filename)
-                            # Determine mode: 'a' if appending, 'w' if new file
-                            mode = 'a' if os.path.exists(output_filename) else 'w'
+                            # Incremental Save & Media Download
+                            if output_filename:
+                                df_session = pd.DataFrame(session_data)
+                                # Convert list to string for CSV
+                                if 'media_urls' in df_session.columns:
+                                    df_session['media_urls'] = df_session['media_urls'].apply(lambda x: ';'.join(x) if isinstance(x, list) else x)
 
-                            df_session.to_csv(output_filename, mode=mode, header=header, index=False, encoding='utf-8-sig')
-                            print(f"Saved {len(session_data)} tweets to {output_filename} (Incremental)")
+                                file_exists = os.path.exists(output_filename)
 
-                        if download_media:
-                            print(f"Downloading media for {len(session_data)} tweets...")
-                            for tweet in session_data:
-                                for url in tweet.get('media_urls', []):
-                                    if url:
-                                        self.download_media(url, media_dir)
+                                if file_exists:
+                                    # Appending rows whose column set differs from the
+                                    # file's header corrupts the CSV. When the
+                                    # schema differs (e.g. a file written by an
+                                    # older version), rewrite the whole file with
+                                    # the union of both column sets instead.
+                                    try:
+                                        df_previous = pd.read_csv(output_filename)
+                                        if list(df_previous.columns) != list(df_session.columns):
+                                            df_combined = pd.concat(
+                                                [df_previous, df_session], ignore_index=True, sort=False
+                                            )
+                                            df_combined.to_csv(
+                                                output_filename, index=False, encoding='utf-8-sig'
+                                            )
+                                        else:
+                                            df_session.to_csv(
+                                                output_filename, mode='a', header=False,
+                                                index=False, encoding='utf-8-sig'
+                                            )
+                                    except Exception as e:
+                                        print(f"Could not align with existing file, appending as-is: {str(e)}")
+                                        df_session.to_csv(
+                                            output_filename, mode='a', header=False,
+                                            index=False, encoding='utf-8-sig'
+                                        )
+                                else:
+                                    df_session.to_csv(
+                                        output_filename, index=False, encoding='utf-8-sig'
+                                    )
+
+                                print(f"Saved {len(session_data)} tweets to {output_filename} (Incremental)")
+
+                                seen_urls.update(t.get('url') for t in session_data if t.get('url'))
+
+                            if download_media:
+                                print(f"Downloading media for {len(session_data)} tweets...")
+                                for tweet in session_data:
+                                    for url in tweet.get('media_urls', []):
+                                        if url:
+                                            self.download_media(url, media_dir)
 
                     print(f"\nSession for {since_str} - {until_str} finished.")
                     print(f"Total tweets collected so far: {len(all_scraped_data)}")
@@ -379,12 +557,28 @@ class TwitterScraper:
             # Process after all sessions finish
             if not all_scraped_data:
                 print("\nNo data was successfully collected from any session.")
+                if lang:
+                    print(
+                        f"💡 Tip: 'lang:{lang}' combined with date filters often returns empty results on X. "
+                        "Try running again with lang=None and filtering language after scraping."
+                    )
                 return None
 
             print("\n--- ALL SESSIONS FINISHED ---")
             print("Merging and cleaning duplicate data...")
 
             df = pd.DataFrame(all_scraped_data)
+
+            # In resume mode the output file holds earlier runs as well, so merge
+            # them back in to make the returned frame reflect the whole dataset.
+            if resume and output_filename and os.path.exists(output_filename):
+                try:
+                    df_previous = pd.read_csv(output_filename)
+                    if not df_previous.empty:
+                        df = pd.concat([df_previous, df], ignore_index=True)
+                except Exception as e:
+                    print(f"Could not merge previous data: {str(e)}")
+
             df.drop_duplicates(subset=['url'], inplace=True, keep='first')
 
             print(f"Total unique tweets successfully collected: {len(df)}")
@@ -398,9 +592,6 @@ class TwitterScraper:
         if self.driver:
             print("\nClosing browser...")
             self.driver.quit()
-        if self.user_data_dir:
-            print(f"Cleaning up temporary directory: {self.user_data_dir}")
-            shutil.rmtree(self.user_data_dir, ignore_errors=True)
 
     def save_to_csv(self, df, filename):
         """
